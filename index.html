@@ -1,0 +1,951 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>新聞題材雷達</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #06111f;
+      --bg-soft: rgba(11, 23, 41, 0.86);
+      --panel: rgba(11, 20, 33, 0.92);
+      --panel-border: rgba(130, 183, 255, 0.14);
+      --text: #edf3ff;
+      --muted: #97a8c6;
+      --accent: #5eead4;
+      --accent-2: #f97316;
+      --accent-3: #7dd3fc;
+      --danger: #fb7185;
+      --success: #22c55e;
+      --shadow: 0 24px 70px rgba(0, 0, 0, 0.45);
+      --radius: 22px;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      min-height: 100%;
+      font-family: "Noto Sans TC", sans-serif;
+      color: var(--text);
+      background:
+        radial-gradient(circle at top left, rgba(14, 165, 233, 0.22), transparent 34%),
+        radial-gradient(circle at top right, rgba(249, 115, 22, 0.18), transparent 26%),
+        linear-gradient(160deg, #030915 0%, #07101f 52%, #020611 100%);
+    }
+
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      opacity: 0.16;
+      background-image:
+        linear-gradient(rgba(255, 255, 255, 0.08) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255, 255, 255, 0.08) 1px, transparent 1px);
+      background-size: 64px 64px;
+      mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 0.65), transparent 82%);
+    }
+
+    .shell {
+      width: min(1280px, calc(100vw - 32px));
+      margin: 0 auto;
+      padding: 32px 0 40px;
+    }
+
+    .hero {
+      display: grid;
+      grid-template-columns: minmax(0, 1.4fr) minmax(300px, 0.8fr);
+      gap: 18px;
+      margin-bottom: 18px;
+    }
+
+    .hero-card,
+    .panel {
+      position: relative;
+      overflow: hidden;
+      background: var(--bg-soft);
+      border: 1px solid var(--panel-border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(18px);
+    }
+
+    .hero-card {
+      padding: 28px;
+    }
+
+    .hero-card::after,
+    .panel::after {
+      content: "";
+      position: absolute;
+      inset: auto -70px -90px auto;
+      width: 220px;
+      height: 220px;
+      border-radius: 999px;
+      background: radial-gradient(circle, rgba(94, 234, 212, 0.12), transparent 72%);
+      pointer-events: none;
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 14px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: rgba(94, 234, 212, 0.1);
+      color: var(--accent);
+      font-size: 13px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .eyebrow::before {
+      content: "";
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--accent), #8b5cf6);
+      box-shadow: 0 0 18px rgba(94, 234, 212, 0.45);
+    }
+
+    h1, h2, h3, p {
+      margin: 0;
+    }
+
+    .hero h1 {
+      font-size: clamp(32px, 6vw, 58px);
+      line-height: 0.98;
+      letter-spacing: -0.04em;
+      font-weight: 900;
+      margin-bottom: 14px;
+      max-width: 9ch;
+    }
+
+    .hero p {
+      max-width: 58ch;
+      line-height: 1.7;
+      color: var(--muted);
+      font-size: 15px;
+    }
+
+    .hero-meta {
+      display: grid;
+      align-content: space-between;
+      gap: 18px;
+      padding: 24px;
+    }
+
+    .meta-label {
+      color: var(--muted);
+      font-size: 13px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      margin-bottom: 8px;
+    }
+
+    .meta-value {
+      font-size: 26px;
+      font-weight: 700;
+      line-height: 1.2;
+    }
+
+    .meta-sub {
+      color: var(--muted);
+      font-size: 14px;
+      line-height: 1.6;
+    }
+
+    .controls {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 18px;
+      margin-bottom: 18px;
+    }
+
+    .panel {
+      padding: 24px;
+    }
+
+    .panel-head {
+      display: flex;
+      justify-content: space-between;
+      gap: 16px;
+      align-items: flex-start;
+      margin-bottom: 18px;
+    }
+
+    .panel-head h2 {
+      font-size: 24px;
+      letter-spacing: -0.02em;
+      margin-bottom: 8px;
+    }
+
+    .panel-head p {
+      color: var(--muted);
+      line-height: 1.7;
+      font-size: 14px;
+      max-width: 44ch;
+    }
+
+    .signal {
+      min-width: 108px;
+      text-align: right;
+    }
+
+    .signal span {
+      display: inline-block;
+      font-family: "IBM Plex Mono", monospace;
+      font-size: 12px;
+      color: var(--accent);
+      background: rgba(94, 234, 212, 0.08);
+      padding: 8px 10px;
+      border-radius: 999px;
+      border: 1px solid rgba(94, 234, 212, 0.14);
+    }
+
+    .control-row {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .input,
+    .button,
+    .ghost-button,
+    .tab {
+      border: 0;
+      outline: 0;
+      border-radius: 14px;
+      font: inherit;
+    }
+
+    .input {
+      min-width: 0;
+      flex: 1 1 220px;
+      padding: 14px 16px;
+      color: var(--text);
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(151, 168, 198, 0.18);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+    }
+
+    .input:focus {
+      border-color: rgba(125, 211, 252, 0.68);
+      box-shadow: 0 0 0 4px rgba(125, 211, 252, 0.1);
+    }
+
+    .button,
+    .ghost-button,
+    .tab {
+      cursor: pointer;
+      transition: transform 180ms ease, background 180ms ease, border-color 180ms ease, box-shadow 180ms ease;
+    }
+
+    .button {
+      flex: 0 0 auto;
+      padding: 14px 18px;
+      font-weight: 700;
+      color: #04111e;
+      background: linear-gradient(135deg, var(--accent), #93c5fd);
+      box-shadow: 0 12px 24px rgba(94, 234, 212, 0.2);
+    }
+
+    .button:hover,
+    .ghost-button:hover,
+    .tab:hover {
+      transform: translateY(-1px);
+    }
+
+    .button.secondary {
+      background: linear-gradient(135deg, #fb923c, #facc15);
+      box-shadow: 0 12px 24px rgba(251, 146, 60, 0.18);
+    }
+
+    .ghost-button {
+      padding: 10px 14px;
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--text);
+      border: 1px solid rgba(151, 168, 198, 0.18);
+    }
+
+    .main {
+      display: grid;
+      grid-template-columns: minmax(0, 1.12fr) minmax(360px, 0.88fr);
+      gap: 18px;
+    }
+
+    .summary {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+      margin-bottom: 16px;
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    .summary strong {
+      color: var(--text);
+      font-size: 16px;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 12px;
+      border-radius: 999px;
+      background: rgba(14, 165, 233, 0.08);
+      color: #93c5fd;
+      border: 1px solid rgba(125, 211, 252, 0.12);
+      font-family: "IBM Plex Mono", monospace;
+      font-size: 12px;
+    }
+
+    .status-pill::before {
+      content: "";
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: currentColor;
+      box-shadow: 0 0 16px currentColor;
+    }
+
+    .table-wrap {
+      overflow: auto;
+      border-radius: 18px;
+      border: 1px solid rgba(151, 168, 198, 0.16);
+      background: rgba(3, 8, 18, 0.5);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+
+    th,
+    td {
+      padding: 16px;
+      text-align: left;
+      vertical-align: top;
+      border-bottom: 1px solid rgba(151, 168, 198, 0.12);
+      font-size: 14px;
+    }
+
+    th {
+      position: sticky;
+      top: 0;
+      z-index: 1;
+      background: rgba(8, 17, 31, 0.96);
+      color: #c7d6ef;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      font-size: 12px;
+    }
+
+    tr:last-child td {
+      border-bottom: 0;
+    }
+
+    .headline {
+      display: grid;
+      gap: 10px;
+    }
+
+    .headline a {
+      color: var(--text);
+      text-decoration: none;
+      font-weight: 700;
+      line-height: 1.6;
+    }
+
+    .headline a:hover {
+      color: var(--accent);
+    }
+
+    .source-line {
+      color: var(--muted);
+      line-height: 1.6;
+      font-size: 13px;
+    }
+
+    .stocks {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .stock-pill {
+      --tone: rgba(94, 234, 212, 0.18);
+      --edge: rgba(94, 234, 212, 0.4);
+      display: inline-flex;
+      flex-direction: column;
+      gap: 4px;
+      min-width: 118px;
+      padding: 10px 12px;
+      border-radius: 14px;
+      background: var(--tone);
+      border: 1px solid var(--edge);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+    }
+
+    .stock-pill strong {
+      font-size: 14px;
+    }
+
+    .stock-pill span {
+      font-size: 12px;
+      color: rgba(237, 243, 255, 0.82);
+    }
+
+    .empty {
+      padding: 22px;
+      border-radius: 16px;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px dashed rgba(151, 168, 198, 0.18);
+      color: var(--muted);
+      line-height: 1.8;
+    }
+
+    .tabs {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 16px;
+    }
+
+    .tab {
+      padding: 12px 14px;
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--muted);
+      border: 1px solid rgba(151, 168, 198, 0.16);
+    }
+
+    .tab.active {
+      color: var(--text);
+      background: linear-gradient(135deg, rgba(249, 115, 22, 0.16), rgba(125, 211, 252, 0.16));
+      border-color: rgba(251, 146, 60, 0.4);
+      box-shadow: 0 10px 24px rgba(249, 115, 22, 0.1);
+    }
+
+    .tab small {
+      color: inherit;
+      opacity: 0.78;
+      font-family: "IBM Plex Mono", monospace;
+      margin-left: 6px;
+    }
+
+    .mono {
+      font-family: "IBM Plex Mono", monospace;
+    }
+
+    .loading {
+      display: grid;
+      gap: 14px;
+      padding: 12px 0 2px;
+    }
+
+    .shimmer {
+      height: 16px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, rgba(151, 168, 198, 0.08), rgba(151, 168, 198, 0.18), rgba(151, 168, 198, 0.08));
+      background-size: 200% 100%;
+      animation: shimmer 1.1s linear infinite;
+    }
+
+    .shimmer:nth-child(2) {
+      width: 92%;
+    }
+
+    .shimmer:nth-child(3) {
+      width: 78%;
+    }
+
+    @keyframes shimmer {
+      from {
+        background-position: 200% 0;
+      }
+      to {
+        background-position: -200% 0;
+      }
+    }
+
+    dialog {
+      width: min(760px, calc(100vw - 32px));
+      border: 1px solid rgba(151, 168, 198, 0.16);
+      border-radius: 22px;
+      padding: 0;
+      color: var(--text);
+      background: rgba(5, 11, 21, 0.98);
+      box-shadow: 0 36px 90px rgba(0, 0, 0, 0.55);
+    }
+
+    dialog::backdrop {
+      background: rgba(2, 6, 17, 0.76);
+      backdrop-filter: blur(8px);
+    }
+
+    .dialog-head {
+      display: flex;
+      justify-content: space-between;
+      gap: 16px;
+      align-items: flex-start;
+      padding: 22px 24px 16px;
+      border-bottom: 1px solid rgba(151, 168, 198, 0.12);
+    }
+
+    .dialog-head h3 {
+      font-size: 22px;
+      line-height: 1.45;
+      margin-bottom: 8px;
+    }
+
+    .dialog-body {
+      padding: 22px 24px 26px;
+    }
+
+    .dialog-body pre {
+      margin: 0;
+      white-space: pre-wrap;
+      word-break: break-word;
+      line-height: 1.75;
+      font-family: "Noto Sans TC", sans-serif;
+      color: #d7e2f3;
+    }
+
+    .dialog-meta {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 18px;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    @media (max-width: 1080px) {
+      .hero,
+      .controls,
+      .main {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 720px) {
+      .shell {
+        width: min(100vw - 20px, 100%);
+        padding-top: 18px;
+      }
+
+      .hero-card,
+      .panel,
+      .hero-meta {
+        padding: 20px;
+      }
+
+      th,
+      td {
+        padding: 14px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <section class="hero">
+      <article class="hero-card">
+        <div class="eyebrow">News To Theme Radar</div>
+        <h1>把新聞訊號翻成題材清單。</h1>
+        <p>
+          左邊抓 Google News 台股新聞並比對個股，右邊整理公開資訊觀測站重大訊息。
+          這頁面偏向快速盤前掃描，讓你先看到題材、再往下看股票與公告細節。
+        </p>
+      </article>
+      <aside class="hero-card hero-meta">
+        <div>
+          <div class="meta-label">Today</div>
+          <div class="meta-value" id="todayLabel">載入中</div>
+          <div class="meta-sub">本地單頁介面，資料即時向 Google News 與 MOPS 抓取。</div>
+        </div>
+        <div>
+          <div class="meta-label">Mode</div>
+          <div class="meta-value">雙源掃描</div>
+          <div class="meta-sub">題材配股 + 重大訊息分類</div>
+        </div>
+      </aside>
+    </section>
+
+    <section class="controls">
+      <article class="panel">
+        <div class="panel-head">
+          <div>
+            <h2>新聞題材配股</h2>
+            <p>抓取 Google News RSS，對標題做個股名稱與產業題材配對。</p>
+          </div>
+          <div class="signal"><span id="topicsSignal">IDLE</span></div>
+        </div>
+        <div class="control-row">
+          <input class="input" id="topicQuery" type="text" value="台股" placeholder="輸入新聞關鍵字，例如：台股、AI、半導體">
+          <button class="button" id="loadTopicsBtn">掃描新聞題材</button>
+        </div>
+      </article>
+
+      <article class="panel">
+        <div class="panel-head">
+          <div>
+            <h2>MOPS 重大訊息</h2>
+            <p>依日期抓取公開資訊觀測站當日重大訊息，分成 5 類並可看全文。</p>
+          </div>
+          <div class="signal"><span id="mopsSignal">IDLE</span></div>
+        </div>
+        <div class="control-row">
+          <input class="input" id="mopsDate" type="date">
+          <button class="button secondary" id="loadMopsBtn">擷取重大訊息</button>
+        </div>
+      </article>
+    </section>
+
+    <section class="main">
+      <article class="panel">
+        <div class="panel-head">
+          <div>
+            <h2>新聞配對結果</h2>
+            <p>標題內直接提到公司時優先命中，否則用產業關鍵字做保守回補。</p>
+          </div>
+        </div>
+        <div id="topicsSummary" class="summary">
+          <span class="status-pill">等待查詢</span>
+        </div>
+        <div id="topicsContent" class="empty">尚未抓取新聞。輸入關鍵字後按下「掃描新聞題材」。</div>
+      </article>
+
+      <article class="panel">
+        <div class="panel-head">
+          <div>
+            <h2>MOPS 分類結果</h2>
+            <p>主旨命中分類關鍵字就歸類，未命中的項目保留在「其他」。</p>
+          </div>
+        </div>
+        <div id="mopsSummary" class="summary">
+          <span class="status-pill">等待查詢</span>
+        </div>
+        <div id="mopsTabs" class="tabs"></div>
+        <div id="mopsContent" class="empty">尚未抓取重大訊息。選擇日期後按下「擷取重大訊息」。</div>
+      </article>
+    </section>
+  </div>
+
+  <dialog id="detailDialog">
+    <div class="dialog-head">
+      <div>
+        <h3 id="detailSubject"></h3>
+        <div class="dialog-meta" id="detailMeta"></div>
+      </div>
+      <button class="ghost-button" id="closeDialogBtn">關閉</button>
+    </div>
+    <div class="dialog-body">
+      <pre id="detailText"></pre>
+    </div>
+  </dialog>
+
+  <script>
+    const INDUSTRY_TONES = {
+      "半導體": ["rgba(125, 211, 252, 0.16)", "rgba(125, 211, 252, 0.36)"],
+      "AI/伺服器": ["rgba(94, 234, 212, 0.16)", "rgba(94, 234, 212, 0.36)"],
+      "PCB/電路板": ["rgba(249, 115, 22, 0.16)", "rgba(249, 115, 22, 0.36)"],
+      "電動車": ["rgba(248, 113, 113, 0.14)", "rgba(248, 113, 113, 0.32)"],
+      "蘋果供應鏈": ["rgba(192, 132, 252, 0.14)", "rgba(192, 132, 252, 0.32)"],
+      "面板": ["rgba(45, 212, 191, 0.14)", "rgba(45, 212, 191, 0.32)"],
+      "金融": ["rgba(250, 204, 21, 0.14)", "rgba(250, 204, 21, 0.32)"],
+      "航運": ["rgba(96, 165, 250, 0.14)", "rgba(96, 165, 250, 0.32)"],
+      "生技醫療": ["rgba(74, 222, 128, 0.14)", "rgba(74, 222, 128, 0.32)"],
+      "太陽能": ["rgba(253, 224, 71, 0.14)", "rgba(253, 224, 71, 0.32)"],
+      "傳產/原物料": ["rgba(251, 146, 60, 0.14)", "rgba(251, 146, 60, 0.32)"],
+      "其他": ["rgba(148, 163, 184, 0.14)", "rgba(148, 163, 184, 0.28)"],
+    };
+
+    const MOPS_ORDER = ["可轉債", "法說會", "庫藏股", "股利", "財務報告", "其他"];
+    const detailDialog = document.getElementById("detailDialog");
+    const detailSubject = document.getElementById("detailSubject");
+    const detailMeta = document.getElementById("detailMeta");
+    const detailText = document.getElementById("detailText");
+    let mopsCache = {};
+    let activeMopsTab = "";
+
+    function escapeHtml(value) {
+      return String(value ?? "")
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;")
+        .replaceAll("'", "&#39;");
+    }
+
+    function formatTaiwanDate(date = new Date()) {
+      return new Intl.DateTimeFormat("zh-TW", {
+        dateStyle: "full",
+        timeZone: "Asia/Taipei",
+      }).format(date);
+    }
+
+    function setDefaultDateInput() {
+      const now = new Date();
+      const parts = new Intl.DateTimeFormat("en-CA", {
+        timeZone: "Asia/Taipei",
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit",
+      }).formatToParts(now);
+      const getPart = (type) => parts.find((part) => part.type === type)?.value ?? "";
+      document.getElementById("mopsDate").value = `${getPart("year")}-${getPart("month")}-${getPart("day")}`;
+    }
+
+    function compactDate(value) {
+      return String(value || "").replaceAll("-", "");
+    }
+
+    function setSignal(id, text) {
+      document.getElementById(id).textContent = text;
+    }
+
+    function loadingMarkup() {
+      return `
+        <div class="loading">
+          <div class="shimmer"></div>
+          <div class="shimmer"></div>
+          <div class="shimmer"></div>
+        </div>
+      `;
+    }
+
+    function stockPill(stock) {
+      const [tone, edge] = INDUSTRY_TONES[stock.industry] || INDUSTRY_TONES["其他"];
+      return `
+        <div class="stock-pill" style="--tone:${tone}; --edge:${edge};">
+          <strong>${escapeHtml(stock.code)} ${escapeHtml(stock.name)}</strong>
+          <span>${escapeHtml(stock.industry)} / ${escapeHtml(stock.match_type)}</span>
+        </div>
+      `;
+    }
+
+    function renderTopics(payload) {
+      const summary = document.getElementById("topicsSummary");
+      const content = document.getElementById("topicsContent");
+      summary.innerHTML = `
+        <strong>${escapeHtml(payload.query)}</strong>
+        <span class="status-pill">共 ${payload.count} 則新聞</span>
+      `;
+
+      if (!payload.data.length) {
+        content.className = "empty";
+        content.innerHTML = "查無新聞結果。可以換個關鍵字再試一次。";
+        return;
+      }
+
+      content.className = "table-wrap";
+      content.innerHTML = `
+        <table>
+          <thead>
+            <tr>
+              <th>新聞</th>
+              <th>來源 / 時間</th>
+              <th>配對個股</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${payload.data.map((item) => `
+              <tr>
+                <td>
+                  <div class="headline">
+                    <a href="${escapeHtml(item.url)}" target="_blank" rel="noreferrer">${escapeHtml(item.title)}</a>
+                  </div>
+                </td>
+                <td class="source-line">
+                  <div>${escapeHtml(item.source || "Google News")}</div>
+                  <div>${escapeHtml(item.pubDate || "-")}</div>
+                </td>
+                <td>
+                  ${item.matched_stocks.length
+                    ? `<div class="stocks">${item.matched_stocks.map(stockPill).join("")}</div>`
+                    : `<div class="empty">沒有明確命中個股，代表標題偏向大盤描述或題材過廣。</div>`}
+                </td>
+              </tr>
+            `).join("")}
+          </tbody>
+        </table>
+      `;
+    }
+
+    function selectMopsTab(tab) {
+      activeMopsTab = tab;
+      document.querySelectorAll(".tab").forEach((button) => {
+        button.classList.toggle("active", button.dataset.tab === tab);
+      });
+
+      const items = mopsCache[tab] || [];
+      const content = document.getElementById("mopsContent");
+
+      if (!items.length) {
+        content.className = "empty";
+        content.innerHTML = `分類「${escapeHtml(tab)}」目前沒有資料。`;
+        return;
+      }
+
+      content.className = "table-wrap";
+      content.innerHTML = `
+        <table>
+          <thead>
+            <tr>
+              <th>公司</th>
+              <th>時間</th>
+              <th>主旨</th>
+              <th>操作</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${items.map((item, index) => `
+              <tr>
+                <td>
+                  <div><strong>${escapeHtml(item.code)} ${escapeHtml(item.name)}</strong></div>
+                  <div class="source-line mono">${escapeHtml(item.market)}</div>
+                </td>
+                <td class="mono">
+                  <div>${escapeHtml(item.date)}</div>
+                  <div>${escapeHtml(item.time)}</div>
+                </td>
+                <td>${escapeHtml(item.subject)}</td>
+                <td>
+                  <div style="display:flex; gap:10px; flex-wrap:wrap;">
+                    <button class="ghost-button" data-action="detail" data-tab="${escapeHtml(tab)}" data-index="${index}">全文</button>
+                    <a class="ghost-button" href="${escapeHtml(item.url)}" target="_blank" rel="noreferrer" style="text-decoration:none;">MOPS</a>
+                  </div>
+                </td>
+              </tr>
+            `).join("")}
+          </tbody>
+        </table>
+      `;
+    }
+
+    function renderMops(payload) {
+      const tabs = document.getElementById("mopsTabs");
+      const summary = document.getElementById("mopsSummary");
+      mopsCache = payload.data || {};
+
+      summary.innerHTML = `
+        <strong>${escapeHtml(payload.date)}</strong>
+        <span class="status-pill">共 ${payload.total} 則重大訊息</span>
+      `;
+
+      const visibleTabs = MOPS_ORDER.filter((tab) => Object.prototype.hasOwnProperty.call(mopsCache, tab));
+      tabs.innerHTML = visibleTabs.map((tab) => `
+        <button class="tab ${tab === activeMopsTab ? "active" : ""}" data-tab="${escapeHtml(tab)}">
+          ${escapeHtml(tab)}<small>${payload.counts?.[tab] ?? 0}</small>
+        </button>
+      `).join("");
+
+      const bestTab =
+        activeMopsTab && visibleTabs.includes(activeMopsTab)
+          ? activeMopsTab
+          : visibleTabs.find((tab) => (payload.counts?.[tab] ?? 0) > 0) || visibleTabs[0];
+
+      selectMopsTab(bestTab);
+    }
+
+    function openDetail(item) {
+      detailSubject.textContent = item.subject || "重大訊息全文";
+      detailMeta.innerHTML = `
+        <span>${escapeHtml(item.code)} ${escapeHtml(item.name)}</span>
+        <span>${escapeHtml(item.date)} ${escapeHtml(item.time)}</span>
+        <span>${escapeHtml(item.market)}</span>
+      `;
+      detailText.textContent = item.detail || "此筆資料未附帶全文內容。";
+      detailDialog.showModal();
+    }
+
+    async function fetchJson(url) {
+      const response = await fetch(url);
+      if (!response.ok) {
+        const payload = await response.json().catch(() => ({}));
+        throw new Error(payload.message || `HTTP ${response.status}`);
+      }
+      return response.json();
+    }
+
+    async function loadTopics() {
+      const query = document.getElementById("topicQuery").value.trim() || "台股";
+      setSignal("topicsSignal", "FETCHING");
+      document.getElementById("topicsSummary").innerHTML = `<span class="status-pill">新聞抓取中</span>`;
+      document.getElementById("topicsContent").className = "empty";
+      document.getElementById("topicsContent").innerHTML = loadingMarkup();
+
+      try {
+        const payload = await fetchJson(`/api/topics?q=${encodeURIComponent(query)}`);
+        renderTopics(payload);
+        setSignal("topicsSignal", "READY");
+      } catch (error) {
+        document.getElementById("topicsContent").className = "empty";
+        document.getElementById("topicsContent").innerHTML = `新聞抓取失敗：${escapeHtml(error.message)}`;
+        setSignal("topicsSignal", "ERROR");
+      }
+    }
+
+    async function loadMops() {
+      const date = compactDate(document.getElementById("mopsDate").value);
+      setSignal("mopsSignal", "FETCHING");
+      document.getElementById("mopsSummary").innerHTML = `<span class="status-pill">MOPS 抓取中</span>`;
+      document.getElementById("mopsTabs").innerHTML = "";
+      document.getElementById("mopsContent").className = "empty";
+      document.getElementById("mopsContent").innerHTML = loadingMarkup();
+
+      try {
+        const payload = await fetchJson(`/api/mops?date=${encodeURIComponent(date)}`);
+        renderMops(payload);
+        setSignal("mopsSignal", "READY");
+      } catch (error) {
+        document.getElementById("mopsContent").className = "empty";
+        document.getElementById("mopsContent").innerHTML = `MOPS 抓取失敗：${escapeHtml(error.message)}`;
+        setSignal("mopsSignal", "ERROR");
+      }
+    }
+
+    document.getElementById("todayLabel").textContent = formatTaiwanDate();
+    setDefaultDateInput();
+
+    document.getElementById("loadTopicsBtn").addEventListener("click", loadTopics);
+    document.getElementById("loadMopsBtn").addEventListener("click", loadMops);
+    document.getElementById("closeDialogBtn").addEventListener("click", () => detailDialog.close());
+    document.getElementById("topicQuery").addEventListener("keydown", (event) => {
+      if (event.key === "Enter") {
+        event.preventDefault();
+        loadTopics();
+      }
+    });
+
+    document.getElementById("mopsTabs").addEventListener("click", (event) => {
+      const button = event.target.closest(".tab");
+      if (!button) {
+        return;
+      }
+      selectMopsTab(button.dataset.tab);
+    });
+
+    document.getElementById("mopsContent").addEventListener("click", (event) => {
+      const button = event.target.closest("[data-action='detail']");
+      if (!button) {
+        return;
+      }
+      const item = mopsCache[button.dataset.tab]?.[Number(button.dataset.index)];
+      if (item) {
+        openDetail(item);
+      }
+    });
+  </script>
+</body>
+</html>
